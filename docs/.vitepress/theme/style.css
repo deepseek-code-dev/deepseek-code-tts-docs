@@ -1,0 +1,27 @@
+:root {
+  --vp-c-brand-1: #2554cc;
+  --vp-c-brand-2: #234bb8;
+  --vp-c-brand-3: #2f5ce5;
+  --vp-c-brand-soft: #3868f018;
+  --vp-home-hero-image-background-image: linear-gradient(120deg, #2b9eff38, #4d50ff26);
+  --vp-home-hero-image-filter: blur(68px);
+}
+.dark {
+  --vp-c-brand-1: #91b5ff;
+  --vp-c-brand-2: #486bdf;
+  --vp-c-brand-3: #345bdb;
+  --vp-c-brand-soft: #85a1ff22;
+}
+.VPHomeHero.has-image .image { order: 2; margin: 32px 0 0; }
+.VPHomeHero .image .image-container { width: 100%; height: 100%; max-width: 470px; transform: none; }
+.VPHomeHero.has-image .tagline { max-width: 510px; font-size: 18px; line-height: 1.75; }
+.VPHomeHero.has-image .name { font-size: clamp(26px, 7.8vw, 48px); }
+.VPHomeHero.has-image .text { font-size: clamp(26px, 7.8vw, 48px); }
+.VPHomeHero .image-bg { max-width: 90%; max-height: 100%; }
+.VPHome .VPFeature .title { font-size: 18px; }
+@media (min-width: 960px) {
+  .VPHomeHero.has-image .main { width: 53%; }
+  .VPHomeHero.has-image .name, .VPHomeHero.has-image .text { font-size: clamp(38px, 4.1vw, 54px); }
+  .VPHomeHero.has-image .tagline { padding-right: 28px; font-size: 19px; }
+  .VPHomeHero.has-image .image { margin: 0; }
+}
