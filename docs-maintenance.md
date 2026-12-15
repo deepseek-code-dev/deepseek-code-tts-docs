@@ -1,5 +1,23 @@
 # 文档维护记录
 
+## 2026-12-14 · 验证 Linux x86-64 波形解码
+
+[第 4 章第 3 篇](docs/zh/04_operations/03.md)补充生成与解码分段计时、并发方案对照、按时间排列的波形计算和完整请求的实测。仅为本地开发版结果。
+
+- `TTS_TEST_MODEL=… RAYON_NUM_THREADS=16 cargo test --locked --release -j 3 -p deepseek-code-tts --lib -- --include-ignored --test-threads=1 --nocapture`：20 项通过，0 忽略。真实权重对照 1、8、100、150 帧，共 497,280 个 F32 采样点，与原解码器一致。测试包含语义码取模、非法输入、分块边界、取消和固定种子短句。`cargo test --locked -j 2 -p deepseek-code-server --bin dc-server --test tts`：7 项入口和 1 项路由测试通过。
+- `cargo build --release --locked -j 3 -p deepseek-code-server --bin dc-server` 后测试同一篇四段预报。预热后 `/api/tts` 返回 HTTP 200，耗时 77.6285 秒，917 帧、73.36 秒，RTF 1.0582，进程峰值常驻内存 6.03 GiB。完整试听确认读到了最后一句，「出行」仍听起来像「出航」。唯一连续至少 1 秒且低于 −45 dBFS 的区间为 37.2–38.2 秒。另测断开长请求后立即发送短句，2.4872 秒收到 0.96 秒的 WAV。
+- `cargo tree --locked --target aarch64-apple-darwin -p deepseek-code-tts -e features -i candle-core@0.11.0` 与优化前一致，未在 M2 实机上重新计时。
+
+## 2026-12-14 · 验证 Linux x86-64 的 BF16 权重和多路合并计算
+
+[第 4 章第 3 篇](docs/zh/04_operations/03.md)新增本地实验，与 `e3415b96` 的四路独立推理对比。复用同一份输入、已校验的权重和预热方法。这里记录的是开发版本，不表示已发布到服务端或文档站点。
+
+- 使用 Ryzen 7 8745H、16 线程。矩阵、主干单步、固定帧 PCM 和完整请求分开记录。只合并预测器的中间版本生成 899 帧，耗时 143.03 秒，峰值常驻内存 6.57 GiB。
+- 同时合并主干和预测器，预热后 `/api/tts` 返回 HTTP 200，用时 124.8146 秒，906 帧、72.48 秒，RTF 1.7221，峰值常驻内存 7.14 GiB。按 100 毫秒窗口检查，没有持续至少 1 秒且低于 −45 dBFS 的区间。试听读到末尾，「出行」仍有误读。单独测长请求 3 秒后断开，紧接着的短句用时 2.86 秒，返回 0.96 秒的 WAV。
+- `TTS_TEST_MODEL=… RAYON_NUM_THREADS=16 cargo test --locked --release -p deepseek-code-tts --lib -- --include-ignored --test-threads=1 --nocapture`：17 项通过，包含真实模型的四路独立推理、1 到 4 路合并计算和第五句补位。固定种子 42 的短句逐采样一致。对照 `cargo tree --locked --target aarch64-apple-darwin -p deepseek-code-tts -e features -i candle-core@0.11.0` 输出无差异。未在 M2 实机上重新测速。
+- 增加非法输入测试后，`cargo test --locked -p deepseek-code-tts --lib linux::projection::tests` 的 2 项 Debug 测试通过。`cargo test --locked -p deepseek-code-server --bin dc-server --test tts` 的 7 项入口测试和 1 项路由测试通过。
+- `pnpm docs:build && pnpm docs:check` 通过，`pages=14 sections=33 targets=78 problems=0`。在本地预览中核对全文耗时、内存、读音说明及「把同一方法用于主干」锚点。390 像素视口下显示三张表格和六个论文链接，整页无横向溢出。
+
 ## 2026-12-14 · 记录 Linux CPU 长文本优化和双源下载
 
 对应 [DeepSeek Code `e3415b96`](https://github.com/deepseek-code-dev/deepseek-code/commit/e3415b96aa9321aff2f14ffb86bab4ce7ff0c83d)。新增[第 4 章第 3 篇](docs/zh/04_operations/03.md)，把未读完的样本、完整请求和固定帧实验分开记录。同步更新下载源、缓存复用、请求排队和同一请求内分段并行的说明。论文部分是待验证的实验建议。
