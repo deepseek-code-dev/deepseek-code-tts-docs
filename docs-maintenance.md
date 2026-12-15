@@ -1,5 +1,27 @@
 # 文档维护记录
 
+## 2026-12-14 · 验证 Linux x86-64 前馈分块与猜码原型
+
+对应 [DeepSeek Code `4013131f`](https://github.com/deepseek-code-dev/deepseek-code/commit/4013131f39c94bb3bde50bc6f923814b33d80e79)。[第 4 章第 3 篇](docs/zh/04_operations/03.md#减少前馈网络的中间读写)区分固定输出、随机 HTTP 请求和未合入的原型。未发布天气预报原文或录音。
+
+- 16 个 Rayon 线程，独立进程预热，种子 42 先旧后新，28.3044 → 27.5880 秒；种子 17 先新后旧，28.4266 → 27.6024 秒。3,168,000 个 F32 采样点逐位相同。另在同一进程按段派生不同种子，四组开关对照累计 129.0461 → 127.1239 秒，6,395,520 个采样点逐位相同。
+- `cargo test --release --locked -j3 -p deepseek-code-tts --lib linux::projection::tests` 5 项通过；另用 `TTS_TEST_MODEL=… RAYON_NUM_THREADS=16 cargo test --locked --release -j 3 -p deepseek-code-tts --lib -- --include-ignored --test-threads=1 --nocapture --skip linux::projection::tests` 27 项通过、0 忽略。Apple 目标 Candle 特性树不变，未在 M2 上计时。
+- Release `dc-server` 构建成功，`cargo test --locked --release -j 2 -p deepseek-code-server --bin dc-server --test tts`：7 项入口、1 项路由通过。九路、十路 BF16 投影实例的 ZMM 乘加均未使用栈地址。
+- 已有缓存，短句预热 6.9816 秒。随后三次全文 `/api/tts` 请求均为 HTTP 200，耗时 29.3771、28.1262、30.7132 秒，音频长 64.08、65.12、66.80 秒。中位数比共享前缀版高 4.34%。峰值常驻内存 5.98 GiB。三份均读到结尾，有「出行」误读；第一份在「最低」之后停顿约 1.2 秒。另起服务，3.002 秒断开长请求，随后的短句 2.2245 秒返回 0.96 秒 WAV。
+- [猜码实验](docs/zh/04_operations/03.md#加上猜错回退的实际合成时间)：先在全文统计 23,100 次猜测，再对照两个位置的计算成本、真实短句含回退的合成耗时和 1–4 个候选。没有训练、修改权重或使用外部 GPU。
+- [尾段猜码](docs/zh/04_operations/03.md#只在最后一两段猜码)：只剩一两段时猜一个候选，基础种子 101 和 133 的全文耗时分别为 28.9129 → 28.8621 秒、42.1338 → 40.4637 秒。两次共 3,331,200 个 F32 采样点逐位相同。
+- [权重检查与波形原型](docs/zh/04_operations/03.md#从权重文件看还有哪些计算可以省)：本地只读扫描 898 个张量，共 1,076,346,113 个数值，均有限。32 列预排和分块上采样组合在种子 42、17 下分别为 27.6613 → 25.8244 秒、27.5685 → 25.9794 秒，3,168,000 个 F32 采样点逐位相同。两个原型分开测试，均未接入服务。
+- 两轮记录一起执行 `pnpm docs:build && pnpm docs:check`，`pages=14 sections=65 targets=110 problems=0`。本地预览以 1300 和 390 像素宽分别点击共享前缀、前馈分块、卷积重排和尾段猜码链接，核对权重数值、23 张表及 28 行请求结果，均无失效页内锚点或整页横向溢出。未部署线上站点。
+
+## 2026-12-14 · 验证 Linux x86-64 同批片段共享语音前缀
+
+对应 [DeepSeek Code `5bb967e2`](https://github.com/deepseek-code-dev/deepseek-code/commit/5bb967e25aa1e73fb2fe4799a65ab41355afb35a)。[第 4 章第 3 篇](docs/zh/04_operations/03.md#同批片段只算一次语音前缀)记录主干初始化、缓存隔离、求和顺序和未采用的波形重排。未发布天气预报原文或录音。
+
+- 同机 16 个 Rayon 线程，种子 42 先旧后新，`Model::synthesize` 29.4396 → 28.0033 秒；种子 17 先新后旧，29.8639 → 28.1325 秒。3,168,000 个 F32 采样点逐位一致。实验程序改成 1,024 项求和，自检回退后种子 42 的 1,574,400 个采样点也逐位一致。
+- `TTS_TEST_MODEL=… RAYON_NUM_THREADS=16 cargo test --locked --release -j 3 -p deepseek-code-tts --lib -- --include-ignored --test-threads=1 --nocapture`：31 项通过，0 忽略，含中英文逐层缓存、首词元相同与不同的输入、1–11 句、补位、取消及帧上限。Apple 目标的 Candle 特性树对比无差异，未在 M2 计时。
+- Release `dc-server` 构建成功，`cargo test --locked --release -j 2 -p deepseek-code-server --bin dc-server --test tts`：7 项入口、1 项路由通过。实际二进制的九路、十路 ZMM 融合乘加均未使用栈地址。
+- 本机缓存，首次短句预热 7.7882 秒，随后三次 `/api/tts` 均为 HTTP 200，耗时 25.3993、28.5257、28.1553 秒，音频长 60.80、67.44、64.16 秒，RTF 0.4178、0.4230、0.4388。峰值常驻内存 5.92 GiB。三次都读到最后一句，未检出连续一秒低于 −45 dBFS 的区间，仍有「出行」误读。独立启动服务，在 3.001 秒断开长请求，接着的短句用时 2.2223 秒，返回 0.96 秒 WAV。
+
 ## 2026-12-14 · 验证 Linux x86-64 声学码预测器两位置预填充
 
 对应 [DeepSeek Code `60dc39e3`](https://github.com/deepseek-code-dev/deepseek-code/commit/60dc39e3be8682b2a101026880b0dc73a8a7cadb)。[第 4 章第 3 篇](docs/zh/04_operations/03.md#加速每帧开始的两个位置)记录两位置预填充、按 CPU 检查求和次序、内存取舍和未采用的并行解码。
