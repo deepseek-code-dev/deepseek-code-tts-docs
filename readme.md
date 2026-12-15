@@ -27,7 +27,7 @@ pnpm docs:preview
 1. [本地语音服务](docs/zh/01_start/readme.md)：启动、试听、模型下载和缓存。
 2. [HTTP 接口](docs/zh/02_http/readme.md)：请求约定和 Node.js 客户端。
 3. [Rust 库](docs/zh/03_rust/readme.md)：通过路径依赖直接合成。
-4. [性能与排错](docs/zh/04_operations/readme.md)：Apple M2 实测和请求诊断。
+4. [性能与排错](docs/zh/04_operations/readme.md)：Apple M2 实测、[Linux CPU 长文本优化](docs/zh/04_operations/03.md)和请求诊断。
 
 按 `docs/zh/NN_topic/readme.md` 写章导读，`NN.md` 写篇。一个文件一个 H1，篇内 H2 和 H3 使用不重复的标题。`docs/.vitepress/config.mts` 按目录排序，从标题生成四级侧边栏。新增章时确认 `guide()` 分组、首页入口和文档导航。修改目录或标题后重启开发服务。
 

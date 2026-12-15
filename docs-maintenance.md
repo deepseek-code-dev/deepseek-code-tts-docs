@@ -1,5 +1,14 @@
 # 文档维护记录
 
+## 2026-12-14 · 记录 Linux CPU 长文本优化和双源下载
+
+对应 [DeepSeek Code `e3415b96`](https://github.com/deepseek-code-dev/deepseek-code/commit/e3415b96aa9321aff2f14ffb86bab4ce7ff0c83d)。新增[第 4 章第 3 篇](docs/zh/04_operations/03.md)，把未读完的样本、完整请求和固定帧实验分开记录。同步更新下载源、缓存复用、请求排队和同一请求内分段并行的说明。论文部分是待验证的实验建议。
+
+- Linux Release 版预热后合成同一篇四段天气预报：345.03 秒降至 227.86 秒，音频时长 72.64 秒和 71.28 秒。输入按 UTF-8、LF 换行、末尾无换行计算，SHA-256 为 `d37f80eed0095b213b454a3132a8e7c37c93920731bb6f5a37efd6ff1b3679df`。未发布请求原文或生成音频。
+- 主仓库合入远端锁文件更新后，15 项 Release TTS 测试（含真实权重逐采样对照）、7 项服务入口测试和 1 项路由测试通过。Apple 目标 Candle 特性树一致；未在 M2 或 Windows 上重新测速。
+- `pnpm install --frozen-lockfile --prefer-offline`、`pnpm docs:build && pnpm docs:check` 通过，`pages=14 sections=31 targets=76 problems=0`。
+- 使用 dsb 在本地预览中从首页进入实测方法，再进入 Linux 章节，核对两张表格和六个论文链接，返回 Apple M2 实测锚点；从文档导航进入下载源小节。390 像素宽度下 Linux 正文无整页横向溢出。未部署线上站点。
+
 ## 2026-12-14 · 创建独立中文文档站
 
 参考 `tio-boot-docs` 的 VitePress 首页、中文分词搜索和本地检查流程。新增首页、文档导航、4 个章导读和 7 篇正文，按部、章、篇、节生成默认展开的侧边栏。内容对应 DeepSeek Code 提交 `2a1fa985` 和性能记录 `314680cc`。

@@ -4,7 +4,7 @@ title: 本地中英文语音合成
 hero:
   name: DeepSeek Code TTS
   text: 本地中英文语音合成
-  tagline: 用 HTTP 或 Rust 把文本转成 WAV。首次从 ModelScope 下载模型，之后在本机合成，无需云端语音服务。
+  tagline: 用 HTTP 或 Rust 把文本转成 WAV。首次从 ModelScope 或 Hugging Face 下载模型，之后在本机合成，无需云端语音服务。
   actions:
     - theme: brand
       text: 生成第一段语音
@@ -22,7 +22,7 @@ features:
     link: /zh/03_rust/01
     linkText: 运行 Rust 示例
   - title: 性能与排错
-    details: 区分首次下载、模型加载和实际合成时间。对照 Apple M2 实测，检查你的部署速度。
+    details: 区分首次下载、模型加载和实际合成时间。查看 Apple M2 和 Linux CPU 的实测与优化过程。
     link: /zh/04_operations/01
     linkText: 查看实测方法
 ---

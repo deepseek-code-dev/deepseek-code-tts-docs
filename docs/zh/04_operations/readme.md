@@ -4,5 +4,6 @@
 
 1. [测量合成速度](./01.md)：计算实时率，对比 Debug、Release 和 Apple Silicon 的 Metal 设置。
 2. [按现象排错](./02.md)：从连接、鉴权和输入校验一路检查到缓存和推理。
+3. [Linux CPU 长文本优化](./03.md)：从识别静音尾段，到分段、共享权重和四路并行，复核完整音频与实际耗时。
 
-macOS 的 Apple Silicon 构建启用 Metal，自动选择设备时若 Metal 不可用会回退到 CPU。当前 Windows 和 Linux 配置使用 CPU。下文的速度仅来自 Apple M2；Windows GNU 和 Linux GNU x64 做过 TTS crate 的交叉编译检查，没有在两套系统上实测合成速度。
+macOS 的 Apple Silicon 构建启用 Metal，自动选择设备时若 Metal 不可用会回退到 CPU。当前 Windows 和 Linux 配置使用 CPU。Apple M2 和 Linux Ryzen 的测试文本、设备和运行环境不同，不宜横向比较。Windows 未实测合成速度。
