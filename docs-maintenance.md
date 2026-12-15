@@ -1,5 +1,13 @@
 # 文档维护记录
 
+## 2026-12-14 · 直接读取 Qwen3-TTS 模型权重
+
+新增[第 4 章第 4 篇](docs/zh/04_operations/04.md)，从文档导航、章导读和 Linux 权重统计小节进入。以[固定版本的两份权重](https://github.com/deepseek-code-dev/deepseek-code/blob/4013131f39c94bb3bde50bc6f923814b33d80e79/crates/tts/src/model.rs#L77-L86)解释相对偏移、小端字节序与 BF16 展开。模型文件不随文档分发。
+
+- 直接从 Markdown 提取脚本，在 Linux 运行正文的四组 Bash 命令。`sha256sum` 与清单相同；`python3 -I read_weights.py` 在文件偏移 49,232 读出的 8 个 BF16 值与正文逐字一致，偏移 69,472 的 F32 卷积首值为 `-0.00015919396537356079`。缺失张量、文件截断、超长头、越界和形状不符均拒绝读取。
+- `node scan_weights.mjs` 扫描 402 + 496 个张量，数值、零值、全零块和非有限值四组计数与正文表格一致。另用构造输入验证 64 个负零、正负无穷大和 NaN。未执行 macOS 的 `shasum` 命令。
+- `pnpm docs:build && pnpm docs:check` 通过，`pages=15 sections=71 targets=119 problems=0`。本地预览在 1300 和 390 像素宽度下检查入口、脚本展开、示例数值和表格，能往返 Linux 权重统计小节，无整页横向溢出。
+
 ## 2026-12-14 · 验证 Linux x86-64 前馈分块与猜码原型
 
 对应 [DeepSeek Code `4013131f`](https://github.com/deepseek-code-dev/deepseek-code/commit/4013131f39c94bb3bde50bc6f923814b33d80e79)。[第 4 章第 3 篇](docs/zh/04_operations/03.md#减少前馈网络的中间读写)区分固定输出、随机 HTTP 请求和未合入的原型。未发布天气预报原文或录音。

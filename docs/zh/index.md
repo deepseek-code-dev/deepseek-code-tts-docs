@@ -13,6 +13,7 @@
 首页的[中英混读样音](/serena.wav)由 `dc-server` 生成，使用 Serena 音色。播放的是静态文件，不会连接你的本地服务，也不会触发模型下载。
 
 - `Qwen3-TTS-12Hz-0.6B-CustomVoice` 提供模型权重。服务按时区[选择下载源](./01_start/02.md#选择下载源)，也可以手动指定 ModelScope 或 Hugging Face。
+- 已有本地缓存时，可以[直接读取 Qwen3-TTS 模型权重](./04_operations/04.md)，不必启动推理服务。
 - [TaleChime](https://github.com/yexiyue/talechime) 的 `talechime-qwen3-tts` 0.4.1 基于 [Candle](https://github.com/huggingface/candle) 执行推理。
 - [DeepSeek Code 的 TTS crate](https://github.com/deepseek-code-dev/deepseek-code/tree/e3415b96aa9321aff2f14ffb86bab4ce7ff0c83d/crates/tts) 负责下载校验、模型复用、选择语言和封装 WAV。HTTP 接口由 `dc-server` 提供。
 
