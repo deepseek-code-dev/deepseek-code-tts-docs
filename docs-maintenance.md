@@ -1,5 +1,15 @@
 # 文档维护记录
 
+## 2026-12-14 · 验证 Linux x86-64 八路合并与成对查询
+
+对应 [DeepSeek Code `be0cf644`](https://github.com/deepseek-code-dev/deepseek-code/commit/be0cf6443b075703e45a94f2809c01f4592447e5)。[第 4 章第 3 篇](docs/zh/04_operations/03.md)分别记录固定输出、完整服务及算子实验。仍用 268 字符的同一篇预报，未发布原文或音频。
+
+- 同一个独立程序分别预热 `7e9a02d9` 和 `be0cf644`，`seed=42`、`RAYON_NUM_THREADS=16`。`Model::synthesize` 从 66.1231 秒降至 52.2016 秒。791 帧、63.28 秒、1,518,720 个 F32 采样点，逐位差异为 0。
+- 单句预热没有覆盖多段拼接时的非连续值矩阵。复现并修复八路 HTTP 503，补充了按时间排列的值矩阵回归测试。`TTS_TEST_MODEL=… RAYON_NUM_THREADS=16 cargo test --locked --release -j 3 -p deepseek-code-tts --lib -- --include-ignored --test-threads=1 --nocapture` 最终测试输出为 21 项通过，0 忽略。含 1–9 条短句与原流式 PCM 逐采样对照、第九句补位、帧上限、取消。`cargo test --locked --release -j 1 -p deepseek-code-server --bin dc-server --test tts` 最终输出为 7 项入口和 1 项路由通过。后台任务曾因暂停报告退出 148，结果按恢复后各测试程序的最终输出记录。
+- `cargo build --release --locked -j 2 -p deepseek-code-server --bin dc-server` 完成后，同一服务预热一次，连续两次请求 `/api/tts` 均返回 HTTP 200，累计峰值常驻内存 6.39 GiB。第一次用时 70.5367 秒，音频 80.24 秒，RTF 0.8791，23.5–30.7 秒有明显停顿；第二次用时 56.8073 秒，音频 70.80 秒，RTF 0.8024，无连续一秒低于 −45 dBFS 的区间。两次都读到结尾，「出行」仍有误读。另测长请求 3 秒后断开，立即发送短句，2.4286 秒收到 0.96 秒的 WAV。
+- `cargo tree --locked --target aarch64-apple-darwin -p deepseek-code-tts -e features -i candle-core@0.11.0` 与优化前相同。未在 M2 实机重新计时。
+- `pnpm docs:build && pnpm docs:check` 通过，`pages=14 sections=37 targets=82 problems=0`。浏览器在 1300 和 390 像素视口中从开头跳转到固定种子对照，正文有 8 张表、6 个论文链接以及四路版和八路版的提交链接，无失效页内锚点或整页横向溢出。只做本地预览。
+
 ## 2026-12-14 · 验证 Linux x86-64 波形解码
 
 [第 4 章第 3 篇](docs/zh/04_operations/03.md)补充生成与解码分段计时、并发方案对照、按时间排列的波形计算和完整请求的实测。仅为本地开发版结果。
