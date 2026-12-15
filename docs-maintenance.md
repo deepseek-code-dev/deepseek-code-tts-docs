@@ -1,5 +1,14 @@
 # 文档维护记录
 
+## 2026-12-14 · 验证 Linux x86-64 波形解码分块与残差计算
+
+对应 [DeepSeek Code `2f7d76ac`](https://github.com/deepseek-code-dev/deepseek-code/commit/2f7d76acbeec4b48552331da5cd423f5a581dc9e)。[第 4 章第 3 篇](docs/zh/04_operations/03.md#在同一小块内完成波形计算)分别记录波形解码、固定输出的全文合成与服务请求。未发布预报原文或音频。
+
+- 与 `bd86f0fc` 对照，16 线程，80、100、150 帧各测三轮，解码耗时中位数降低 42.4%–43.9%。固定种子 42，两版各预热后合成同一篇预报一次，`Model::synthesize` 从 48.3101 秒降至 35.9457 秒，1,574,400 个 F32 采样点逐位相同。
+- `TTS_TEST_MODEL=… RAYON_NUM_THREADS=16 cargo test --locked --release -j 3 -p deepseek-code-tts --lib -- --include-ignored --test-threads=1 --nocapture`：27 项通过，0 忽略。真实权重下 1、8、13、26、100、150 帧均与原始解码器逐位相同，含旧版末块舍入不一致的两种长度。`cargo test --locked --release -p deepseek-code-server --bin dc-server --test tts`：7 项入口、1 项路由通过。Apple 目标 Candle 特性树不变，未在 M2 实机计时。
+- Release 服务预热 9.0645 秒，三次 `/api/tts` 请求均为 HTTP 200，耗时 36.2829、40.5883、36.9468 秒，音频 64.64、66.48、63.68 秒，RTF 0.5613、0.6105、0.5802。峰值常驻内存 5.96 GiB。三份读到结尾，「出行」仍有误读。前两份在最低气温处各停顿约一秒。另起服务在 3.003 秒断开长请求，随后的短句 2.4623 秒收到 0.96 秒的 WAV。
+- `pnpm docs:build && pnpm docs:check` 通过，`pages=14 sections=45 targets=90 problems=0`。在 1300 和 390 像素宽的视口中，从开头的对照链接跳至波形计算标题，核对全文采样点数、请求中位数、12 张表、16 行请求结果与第十一句计时。整页无横向溢出。仅本地预览。
+
 ## 2026-12-14 · 验证 Linux x86-64 十路分段和默认采样修正
 
 对应 [DeepSeek Code `bd86f0fc`](https://github.com/deepseek-code-dev/deepseek-code/commit/bd86f0fc93526dfa3c67eb94cdedee5a48cb48f8)。[第 4 章第 3 篇](docs/zh/04_operations/03.md)补充断点选择、采样对照、停顿和整段请求实测，沿用同一份 268 字符的中文预报。未发布原文或音频。
