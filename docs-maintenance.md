@@ -1,5 +1,15 @@
 # 文档维护记录
 
+## 2026-12-14 · 验证 Linux x86-64 十路分段和默认采样修正
+
+对应 [DeepSeek Code `bd86f0fc`](https://github.com/deepseek-code-dev/deepseek-code/commit/bd86f0fc93526dfa3c67eb94cdedee5a48cb48f8)。[第 4 章第 3 篇](docs/zh/04_operations/03.md)补充断点选择、采样对照、停顿和整段请求实测，沿用同一份 268 字符的中文预报。未发布原文或音频。
+
+- 比较 `be0cf644` 与十路版，16 线程，固定种子 42 和 17。`Model::synthesize` 分别从 52.1276、54.1949 秒降到 48.7973、45.7226 秒，生成步数从 150、157 降到 97、97。断点改变后音频略长。八份历史 WAV 回放中只有一份被裁掉 6.24 秒的中间近静音，保留部分逐采样不变。裁剪不计作推理加速。
+- 修正默认采样前，十路版两次完整 HTTP 请求为 57.0862 和 110.7444 秒，后者没有逐段记录，原因未确定。另做 100 个等概率候选、2,048 次抽样的对照，确认未指定种子时的偏差。只改 Linux 合批多段的隐式种子，保留单段请求和显式种子。
+- `TTS_TEST_MODEL=… RAYON_NUM_THREADS=16 cargo test --locked --release -j 3 -p deepseek-code-tts --lib -- --include-ignored --test-threads=1 --nocapture`：25 项通过、0 忽略，含真实权重、1–11 句 PCM 逐采样对照、种子、断句、静音、取消和共享帧上限。`cargo test --locked --release -j 2 -p deepseek-code-server --bin dc-server --test tts`：7 项入口、1 项路由通过。Apple 目标的 `cargo tree --locked --target aarch64-apple-darwin -p deepseek-code-tts -e features -i candle-core@0.11.0` 与优化前相同，未在 M2 上重新计时。
+- `cargo build --release --locked -j 3 -p deepseek-code-server --bin dc-server` 后，本机隔离服务短句预热 7.2768 秒。三次 `/api/tts` 全文请求均为 HTTP 200，分别耗时 47.6441、46.9083、44.1643 秒，音频 66.16、65.12、63.84 秒，RTF 0.7201、0.7203、0.6918，峰值常驻内存 5.92 GiB。按 100 毫秒窗口检查均无连续一秒低于 −45 dBFS 的区间。三份都读到末句，仍有「出行」误读。另启服务在 3.003 秒断开长请求，随后的短句 2.5843 秒收到 0.96 秒的 WAV。
+- `pnpm docs:build && pnpm docs:check` 通过，`pages=14 sections=41 targets=86 problems=0`。本地预览 1300 和 390 像素宽的视口均能从正文跳至分段、默认采样和四路与八路对照。检查 11 张表、6 个论文链接和本轮提交链接；宽表可滚至第十一句，整页无横向溢出。未部署线上站点。
+
 ## 2026-12-14 · 验证 Linux x86-64 八路合并与成对查询
 
 对应 [DeepSeek Code `be0cf644`](https://github.com/deepseek-code-dev/deepseek-code/commit/be0cf6443b075703e45a94f2809c01f4592447e5)。[第 4 章第 3 篇](docs/zh/04_operations/03.md)分别记录固定输出、完整服务及算子实验。仍用 268 字符的同一篇预报，未发布原文或音频。
