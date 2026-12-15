@@ -1,5 +1,24 @@
 # 文档维护记录
 
+## 2026-12-14 · 验证 Linux x86-64 声学码预测器两位置预填充
+
+对应 [DeepSeek Code `60dc39e3`](https://github.com/deepseek-code-dev/deepseek-code/commit/60dc39e3be8682b2a101026880b0dc73a8a7cadb)。[第 4 章第 3 篇](docs/zh/04_operations/03.md#加速每帧开始的两个位置)记录两位置预填充、按 CPU 检查求和次序、内存取舍和未采用的并行解码。
+
+- 种子 42 先新后旧，`Model::synthesize` 从 31.8166 降到 29.5579 秒，种子 17 先旧后新从 32.4425 降到 30.7410 秒。两对输出共 3,168,000 个 F32 采样点逐位相同。另比较 1–10 路最终隐藏状态和五层缓存，1,239,040 个 F32 值一致。强制改为 1,024 项求和，加载时自检回退，种子 42 全文与基线一致。
+- `TTS_TEST_MODEL=… RAYON_NUM_THREADS=16 cargo test --locked --release -j 3 -p deepseek-code-tts --lib -- --include-ignored --test-threads=1 --nocapture`：31 项通过、0 忽略，含两位置遮罩、分组、舍入、1–11 句、取消和帧上限。Apple 目标的 Candle 特性树无差异，未在 M2 实机计时。
+- Release `dc-server` 构建成功，`cargo test --locked --release -j 2 -p deepseek-code-server --bin dc-server --test tts`：7 项入口、1 项路由通过。实际二进制九路、十路 ZMM 融合乘加均未使用栈地址。
+- 使用本地缓存，预热 6.5329 秒。三次 `/api/tts` 请求均为 HTTP 200，耗时 29.8107、29.2023、31.4578 秒，音频 64.72、63.12、66.56 秒，RTF 0.4606、0.4626、0.4726。峰值常驻内存 5.87 GiB。三次都读到最后一句，未检出连续一秒低于 −45 dBFS 的区间，仍有「出行」误读。另起服务在 3.002 秒断开长请求，短句 2.107 秒收到 0.96 秒的 WAV。
+- 两轮记录一起执行 `pnpm docs:build && pnpm docs:check`，14 页、53 节、98 个目标、0 问题。浏览器以 1300 和 390 像素宽分别点击两节的正文链接，核对 14 张表、22 次请求、1–11 句计时、峰值内存和全文对照，页面无横向溢出。仅本地预览。
+
+## 2026-12-14 · 验证 Linux x86-64 并行投影与注意力缓存读取
+
+对应 [DeepSeek Code `2258c1aa`](https://github.com/deepseek-code-dev/deepseek-code/commit/2258c1aac804802650c7122decd5aae39796064d)。[第 4 章第 3 篇](docs/zh/04_operations/03.md#并行投影和直接读取注意力缓存)记录预测器耗时、寄存器溢出导致的性能回退、按步长读取历史、两组固定输出和服务调用。未发布预报原文或音频。
+
+- 相对 `2f7d76ac`，同机 16 个 Rayon 线程，每个进程加载权重后分别预热，只计 `Model::synthesize`。种子 42 先旧后新 36.2985 → 31.7504 秒；种子 17 先新后旧 36.6681 → 31.8684 秒。两对输出分别为 65.60 和 66.40 秒，3,168,000 个 F32 采样点逐位相同。中间一版两次都要约 47 秒，改用有界半块索引后恢复。
+- `TTS_TEST_MODEL=… RAYON_NUM_THREADS=16 cargo test --locked --release -j 3 -p deepseek-code-tts --lib -- --include-ignored --test-threads=1 --nocapture`：29 项通过，0 忽略，包含两种投影内核对照、带偏移的非连续张量、1–11 句真实权重对照、取消和帧上限。Apple 目标的 Candle 特性树没有变化，未在 M2 实机计时。
+- `cargo build --release --locked -j 3 -p deepseek-code-server --bin dc-server` 成功，`cargo test --locked --release -j 2 -p deepseek-code-server --bin dc-server --test tts`：7 项入口、1 项路由通过。核对 Release 服务的 BF16 投影机器码，九路、十路分别有 36、40 条 ZMM 融合乘加指令，均不读写栈上累加器。
+- 已缓存模型，预热 6.6857 秒。三次 `/api/tts` 请求均为 HTTP 200，耗时 32.3466、32.3957、31.9333 秒，音频 64.80、64.32、64.48 秒，RTF 0.4992、0.5037、0.4952。峰值常驻内存 5.97 GiB。三次都读到最后一句，未检出连续一秒低于 −45 dBFS 的区间，仍有「出行」误读。另起服务在 3.003 秒断开长请求，短句 2.419 秒收到 0.96 秒的 WAV。
+
 ## 2026-12-14 · 验证 Linux x86-64 波形解码分块与残差计算
 
 对应 [DeepSeek Code `2f7d76ac`](https://github.com/deepseek-code-dev/deepseek-code/commit/2f7d76acbeec4b48552331da5cd423f5a581dc9e)。[第 4 章第 3 篇](docs/zh/04_operations/03.md#在同一小块内完成波形计算)分别记录波形解码、固定输出的全文合成与服务请求。未发布预报原文或音频。
